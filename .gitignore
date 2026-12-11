@@ -1,0 +1,36 @@
+# Virtual environments & Python cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Local SQLite databases & session files (all depths)
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+data/db/
+data/sessions/
+
+# Personal resumes, generated outputs & local model weights
+data/raw/
+data/raw_resumes/
+data/outputs/
+models/
+dict/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
