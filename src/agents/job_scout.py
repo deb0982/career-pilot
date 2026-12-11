@@ -1,3 +1,4 @@
+from pathlib import Path
 
 def _derive_company_and_title_from_url(url: str, raw_company: str, raw_title: str) -> tuple[str, str]:
     """Derive clean brand name and readable role title from URL when snippet metadata is generic."""

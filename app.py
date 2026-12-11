@@ -821,7 +821,7 @@ if _active_nav == "1. Run New Search & Draft":
         }
         with st.spinner("Running Job Scout -> Fit Scorer -> Context Retriever -> Tailor Agent -> Critic -> Persistence..."):
             graph = build_career_pilot_graph()
-            final_state = graph.invoke(initial_state)
+            final_state = graph.invoke(initial_state, config={"recursion_limit": 25})
 
         if final_state.get("error"):
             st.error(f"Workflow error: {final_state['error']}")

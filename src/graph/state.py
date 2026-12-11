@@ -28,3 +28,4 @@ class CareerPilotState(TypedDict, total=False):
     saved_application: dict[str, Any]
     next_agent: str
     error: str
+    _stage_visits: dict[str, int]
