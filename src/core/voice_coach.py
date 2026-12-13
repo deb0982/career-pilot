@@ -102,12 +102,21 @@ def synthesize_interviewer_voice(text: str, voice: str = "af_bella", speed: floa
     except Exception:
         pass
 
+    _gtts_profiles = {
+        "af_bella": ("com", "US-1"),
+        "af_sarah": ("ca", "CA"),
+        "am_adam": ("com.au", "AU"),
+        "am_michael": ("co.in", "IN"),
+        "bf_emma": ("co.uk", "UK-1"),
+        "bm_george": ("co.uk", "UK-2"),
+    }
     try:
         from gtts import gTTS
+        tld, label = _gtts_profiles.get(voice, ("com", "US"))
         buf = io.BytesIO()
-        tts = gTTS(text=clean_text, lang="en", slow=False)
+        tts = gTTS(text=clean_text, lang="en", tld=tld, slow=False)
         tts.write_to_fp(buf)
-        return buf.getvalue(), "audio/mp3", "Cloud TTS Fallback (gTTS)"
+        return buf.getvalue(), "audio/mp3", f"Cloud TTS (gTTS - {label} / {voice})"
     except Exception as fallback_err:
         return None, "audio/wav", f"TTS unavailable: {fallback_err}"
 
