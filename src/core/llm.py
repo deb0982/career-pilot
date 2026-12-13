@@ -11,6 +11,17 @@ FAST_LLM_MODEL = os.getenv("FAST_LLM_MODEL", "phi3:latest")
 DEFAULT_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "2500"))
 
 
+def _resolve_groq_key() -> str:
+    try:
+        import streamlit as st
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        if get_script_run_ctx() is not None:
+            return (st.session_state.get("user_groq_api_key") or "").strip()
+    except Exception:
+        pass
+    return os.getenv("GROQ_API_KEY", "").strip()
+
+
 def invoke_llm(
     prompt: str,
     system_prompt: Optional[str] = None,
@@ -25,7 +36,7 @@ def invoke_llm(
         messages.append(("system", system_prompt))
     messages.append(("human", prompt))
 
-    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    groq_key = _resolve_groq_key()
     gemini_key = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
 
     if groq_key:

@@ -1,6 +1,16 @@
 import io
 import json
 import os
+
+def _resolve_groq_key() -> str:
+    try:
+        import streamlit as st
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        if get_script_run_ctx() is not None:
+            return (st.session_state.get("user_groq_api_key") or "").strip()
+    except Exception:
+        pass
+    return os.getenv("GROQ_API_KEY", "").strip()
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -29,7 +39,7 @@ def transcribe_audio_whisper(audio_bytes: bytes, filename: str = "answer.wav") -
     if not audio_bytes:
         return "", "No audio captured."
 
-    api_key = os.environ.get("GROQ_API_KEY", "").strip()
+    api_key = _resolve_groq_key()
     err_msg = "GROQ_API_KEY not set."
     if api_key:
         try:
@@ -135,7 +145,7 @@ def evaluate_and_advance_interview(
     candidate_answer: str,
 ) -> dict:
     """Critique candidate answer against resume & JD, then ask the next conversational question."""
-    api_key = os.environ.get("GROQ_API_KEY", "").strip()
+    api_key = _resolve_groq_key()
     if not api_key:
         return {
             "feedback": "Enter your Groq API Key at the top of the page to enable live coaching.",
