@@ -664,8 +664,12 @@ if _active_nav == "2. Human Review Queue":
                         (str(_jd_row_v[k]) for k in ("description", "raw_description", "jd_text", "snippet", "summary", "details") if _jd_row_v.get(k)),
                         "",
                     )
-                    _src_chunks = execute_query("SELECT chunk_text FROM document_chunks LIMIT 12")
-                    _verified_resume_ctx = "\n\n".join(r["chunk_text"] for r in _src_chunks if r.get("chunk_text")).strip() or edited_resume
+                    _verified_resume_ctx = edited_resume
+                    try:
+                        _src_chunks = execute_query('SELECT content FROM documents ORDER BY chunk_index ASC LIMIT 12')
+                        _joined = (chr(10)*2).join(r['content'] for r in _src_chunks if r.get('content')).strip()
+                        if _joined: _verified_resume_ctx = _joined
+                    except Exception: pass
                     _eval = evaluate_and_advance_interview(
                         job_title=app_row["title"],
                         company=app_row["company"],
