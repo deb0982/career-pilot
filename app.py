@@ -151,7 +151,8 @@ st.markdown(
 
 
 # --- Industry-Standard Sidebar BYOK Configuration ---
-st.session_state.setdefault("user_groq_api_key", os.environ.get("GROQ_API_KEY", "").strip())
+os.environ.pop("GROQ_API_KEY", None)
+st.session_state.setdefault("user_groq_api_key", "")
 
 with st.sidebar:
     st.markdown("### 🔐 API & Session")
@@ -160,14 +161,14 @@ with st.sidebar:
         value=st.session_state.get("user_groq_api_key", ""),
         type="password",
         placeholder="Paste your Groq API key (gsk_...)",
-        help="Kept only in this browser session. Never persisted to disk or shared with other users.",
+        help="Kept strictly in this browser session. Never written to os.environ, disk, or shared across visitors.",
         key="sidebar_groq_api_key_input",
     )
     if _entered_key.strip():
         st.session_state["user_groq_api_key"] = _entered_key.strip()
-        os.environ["GROQ_API_KEY"] = _entered_key.strip()
-        st.caption("🟢 Groq API key active for this session")
+        st.caption("🟢 Groq API key active for this session only")
     else:
+        st.session_state["user_groq_api_key"] = ""
         st.caption("🟡 Paste your Groq API key (gsk_...) to run AI agents")
     st.divider()
 
