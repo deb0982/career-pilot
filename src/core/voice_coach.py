@@ -43,7 +43,24 @@ def transcribe_audio_whisper(audio_bytes: bytes, filename: str = "answer.wav") -
     err_msg = "GROQ_API_KEY not set."
     if api_key:
         try:
-            from groq import Groq
+            import re
+    _last_q = next(
+        (t["content"] for t in reversed(history) if t.get("role") == "interviewer"),
+        "Could you walk me through your most relevant leadership achievement for this role?",
+    )
+    _norm_ans = re.sub(r"[a-z0-9\s]", "", (candidate_answer or "").lower()).strip()
+    _repeat_phrases = (
+        "repeat", "say that again", "come again", "pardon", "didnt catch",
+        "didn t catch", "restate", "what was the question", "once more",
+    )
+    if len(_norm_ans.split()) <= 12 and any(ph in _norm_ans for ph in _repeat_phrases):
+        return {
+            "feedback": "No problem at all-repeating the current question without scoring.",
+            "score": "N/A",
+            "next_question": _last_q,
+        }
+
+    from groq import Groq
             client = Groq(api_key=api_key)
             resp = client.audio.transcriptions.create(
                 file=(filename, audio_bytes),
@@ -181,8 +198,13 @@ RECENT CONVERSATION:
 CANDIDATE'S LATEST ANSWER:
 {candidate_answer}
 
+Strict Grounding Rules:
+- ONLY reference roles, tools, domains, and metrics explicitly written in CANDIDATE VERIFIED RESUME CONTEXT or CANDIDATE'S LATEST ANSWER.
+- NEVER invent or attribute unverified domain experience (such as trading, mark-to-market, valuation, or precious metals) to the candidate.
+- If the candidate honestly states they have not encountered a scenario, acknowledge their candor and pivot to a transferable governance, QA, or operational risk scenario from their actual resume.
+
 Tasks:
-1. Give concise, candid executive feedback (2-3 sentences max): highlight what landed well, flag any missing metric/governance detail from their resume, and suggest one sharper framing.
+1. Give concise, candid executive feedback (2-3 sentences max): evaluate what they actually said against their verified resume background and suggest one sharper framing.
 2. Score the answer out of 10 (e.g., "8/10").
 3. Ask ONE realistic, conversational next interview question (1-2 sentences max, natural spoken tone, no bullet lists).
 

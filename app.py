@@ -664,11 +664,13 @@ if _active_nav == "2. Human Review Queue":
                         (str(_jd_row_v[k]) for k in ("description", "raw_description", "jd_text", "snippet", "summary", "details") if _jd_row_v.get(k)),
                         "",
                     )
+                    _src_chunks = execute_query("SELECT chunk_text FROM document_chunks LIMIT 12")
+                    _verified_resume_ctx = "\n\n".join(r["chunk_text"] for r in _src_chunks if r.get("chunk_text")).strip() or edited_resume
                     _eval = evaluate_and_advance_interview(
                         job_title=app_row["title"],
                         company=app_row["company"],
                         job_description=_jd_text_v,
-                        resume_context=edited_resume,
+                        resume_context=_verified_resume_ctx,
                         history=st.session_state[_app_voice_key],
                         candidate_answer=_candidate_reply,
                     )
