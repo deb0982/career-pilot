@@ -121,8 +121,8 @@ def evaluate_and_advance_interview(job_title: str, company: str, job_description
         return {"feedback": "No problem at all - repeating the current question without scoring.", "score": "N/A", "next_question": _last_q}
     from groq import Groq
     client = Groq(api_key=api_key)
-    recent_turns = "\n".join(f"{t['role'].upper()}: {t['content']}" for t in history[-6:])
     rules = "Strict Grounding Rules: ONLY reference facts in CANDIDATE VERIFIED RESUME CONTEXT or CANDIDATE LATEST ANSWER. Never invent unverified domain experience (such as trading, mark-to-market, valuation, or precious metals). If a scenario was not encountered, acknowledge candor and pivot to transferable governance, QA, or operational risk experience."
+    recent_turns = chr(10).join(f"{d['role'].upper()}: {d['content']}" for d in history[-6:])
     prompt = f"Interviewer for {job_title} at {company}.\n\nJD: {job_description[:1800]}\n\nResume: {resume_context[:2200]}\n\nHistory: {recent_turns}\n\nAnswer: {candidate_answer}\n\n{rules}\n\nReturn ONLY JSON with keys feedback, score, next_question."
     _active_model = _pick_active_groq_chat_model(client)
     resp = client.chat.completions.create(model=_active_model, messages=[{"role": "user", "content": prompt}], temperature=0.35, response_format={"type": "json_object"})

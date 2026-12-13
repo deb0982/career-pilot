@@ -155,7 +155,7 @@ def fit_scorer_node(state: Dict[str, Any]) -> Dict[str, Any]:
 
     scored.sort(key=lambda x: x.get("fit_score", 0.0), reverse=True)
     cutoff = float(state.get("min_fit_cutoff") or 0.78)
-    qualified = [j for j in scored if float(j.get("fit_score", 0.0)) >= cutoff][:2]
+    qualified = [j for j in scored if float(j.get("fit_score", 0.0)) >= cutoff][:5]
     if not qualified and scored:
         qualified = scored[:1]
 
