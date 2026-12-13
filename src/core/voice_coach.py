@@ -73,29 +73,48 @@ def _get_kokoro():
     _KOKORO_INSTANCE = Kokoro(str(onnx_file), str(voices_file))
     return _KOKORO_INSTANCE
 
-def synthesize_interviewer_voice(text: str, voice: str = "af_bella", speed: float = 1.02) -> Tuple[Optional[bytes], str, str]:
-    clean_text = " ".join((text or "").split()).strip()
+def synthesize_interviewer_voice(text: str, voice: str = 'af_bella', speed: float = 1.02) -> Tuple[Optional[bytes], str, str]:
+    clean_text = ' '.join((text or '').split()).strip()
     if not clean_text:
-        return None, "audio/wav", "Empty text"
+        return None, 'audio/wav', 'Empty text'
     try:
         import soundfile as sf
         kokoro = _get_kokoro()
-        samples, sample_rate = kokoro.create(clean_text, voice=voice, speed=speed, lang="en-us")
+        samples, sample_rate = kokoro.create(clean_text, voice=voice, speed=speed, lang='en-us')
         buf = io.BytesIO()
-        sf.write(buf, samples, sample_rate, format="WAV")
-        return buf.getvalue(), "audio/wav", f"Kokoro-82M ^({voice}^)"
+        sf.write(buf, samples, sample_rate, format='WAV')
+        return buf.getvalue(), 'audio/wav', f'Kokoro-82M ({voice})'
     except Exception:
         pass
-    _gtts_profiles = {"af_bella": ("com", "US-1"), "af_sarah": ("ca", "CA"), "am_adam": ("com.au", "AU"), "am_michael": ("co.in", "IN"), "bf_emma": ("co.uk", "UK-1"), "bm_george": ("co.uk", "UK-2")}
+    _edge_voices = {'af_bella': 'en-US-JennyNeural', 'af_sarah': 'en-US-AriaNeural', 'am_adam': 'en-US-GuyNeural', 'am_michael': 'en-US-ChristopherNeural', 'bf_emma': 'en-GB-SoniaNeural', 'bm_george': 'en-GB-RyanNeural'}
+    try:
+        import asyncio, edge_tts
+        ev = _edge_voices.get(voice, 'en-US-JennyNeural')
+        async def _run_edge():
+            comm = edge_tts.Communicate(clean_text, ev)
+            out = bytearray()
+            async for chunk in comm.stream():
+                if chunk['type'] == 'audio':
+                    out.extend(chunk['data'])
+            return bytes(out)
+        try:
+            audio_bytes = asyncio.run(_run_edge())
+        except RuntimeError:
+            loop = asyncio.new_event_loop()
+            audio_bytes = loop.run_until_complete(_run_edge())
+            loop.close()
+        if audio_bytes:
+            return audio_bytes, 'audio/mp3', f'Edge Neural TTS ({ev} / {voice})'
+    except Exception:
+        pass
     try:
         from gtts import gTTS
-        tld, label = _gtts_profiles.get(voice, ("com", "US"))
         buf = io.BytesIO()
-        tts = gTTS(text=clean_text, lang="en", tld=tld, slow=False)
+        tts = gTTS(text=clean_text, lang='en', slow=False)
         tts.write_to_fp(buf)
-        return buf.getvalue(), "audio/mp3", f"Cloud TTS ^(gTTS - {label} / {voice}^)"
+        return buf.getvalue(), 'audio/mp3', f'Cloud TTS Fallback (gTTS / {voice})'
     except Exception as fallback_err:
-        return None, "audio/wav", f"TTS unavailable: {fallback_err}"
+        return None, 'audio/wav', f'TTS unavailable: {fallback_err}'
 
 def _pick_active_groq_chat_model(client) -> str:
     preferred = ("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3-32b", "llama-3.3-70b-versatile")
